@@ -142,8 +142,8 @@
       }
       if (flex && out.short === 0) out.late = 0;             // full hours done (with OT): starting late doesn't count
       out.noLunch = planLunch > 0 && !(lo && li) && std < span;   // a short day that needs no lunch isn't flagged
-    } else if (!tin && isRest && after > 0) {
-      // Rest day worked only in OT sessions (no clock-in): all of it is OT
+    } else if (!tin && (isRest || row.day_kind === "holiday") && after > 0) {
+      // Rest day or holiday worked only in OT sessions (no clock-in): all of it is OT
       out.worked = after; out.variance = after; out.complete = true; out.status = "out";
       const block = Math.max(1, settings.ot_block_mins || 1);
       out.ot = Math.floor(after / block) * block;
@@ -283,7 +283,7 @@
     if (row.lunch_out) lines.push(`Lunch Break: ${clockIn(d(row.lunch_out), tz)}${row.lunch_in ? " – " + clockIn(d(row.lunch_in), tz) : ""} ${label}`);
     lines.push(`Time out: ${row.time_out ? clockIn(d(row.time_out), tz) + " " + label : ""}`);
     if (row.time_out) lines.push(`OT used: ${otUsed > 0 ? fmtMins(otUsed) : "None"}`);
-    for (const o of sessions) lines.push(`${row.day_kind === "rest" ? "Rest-day" : isOffDay(row.day_kind) ? "Leave-day" : row.time_in && d(o.started_at) >= d(row.time_in) ? "Post-shift" : "Pre-shift"} OT: ${clockIn(d(o.started_at), tz)} – ${o.ended_at ? clockIn(d(o.ended_at), tz) + " " + label : "ongoing"} (${o.note})`);
+    for (const o of sessions) lines.push(`${row.day_kind === "rest" ? "Rest-day" : row.day_kind === "holiday" && !row.time_in ? "Holiday" : isOffDay(row.day_kind) ? "Leave-day" : row.time_in && d(o.started_at) >= d(row.time_in) ? "Post-shift" : "Pre-shift"} OT: ${clockIn(d(o.started_at), tz)} – ${o.ended_at ? clockIn(d(o.ended_at), tz) + " " + label : "ongoing"} (${o.note})`);
     const note = noteText(row.note);   // the OT used line replaces the app's "Offset" plan
     if (note) lines.push("", note);
     return lines.join("\n");

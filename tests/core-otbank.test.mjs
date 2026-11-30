@@ -73,3 +73,10 @@ test("TEAM TODAY: working hours are adjusted by the OT bank cover", () => {
   assert.equal(S.workRange({ kind: "shift", start: "09:00", end: "18:00", cover: 120, side: "start" }).join("-"), ["11:00", "18:00"].join("-"));
   assert.equal(S.workRange({ kind: "shift", start: "09:00", end: "18:00", cover: 0 }).join("-"), ["09:00", "18:00"].join("-"));
 });
+
+test("HOLIDAY OT: out-of-hours OT on a holiday (no clock-in) is all OT, never short", () => {
+  const row = { work_date: "2026-12-25", sched_start: "09:00", sched_end: "18:00", plan_start: "09:00", plan_end: "18:00", day_kind: "holiday", after_mins: 150 };
+  const m = B.calcDays([otDay, row], staff, settings), c = m.get("2026-12-25");
+  assert.equal(c.ot, 150); assert.equal(c.short, 0); assert.equal(c.otUsed, 0);
+  assert.equal(m.bank, 540 + 150, "9:00 banked earlier plus 2:30 holiday OT");
+});

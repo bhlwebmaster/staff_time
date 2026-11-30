@@ -414,7 +414,7 @@ begin
       if to_regprocedure('public.day_schedule(uuid,date)') is not null then
         execute 'select kind, start_time, end_time from public.day_schedule($1, $2)' into v_kind, v_ss, v_se using p_staff, v_day;
       end if;
-      if v_kind not in ('shift', 'rest', 'otbank') then
+      if v_kind not in ('shift', 'rest', 'otbank', 'holiday') then
         return json_build_object('ok', false, 'error', 'You''re off today (leave or a holiday). Ask an admin to add the OT if you were called in.');
       end if;
       if a.id is null then   -- the day starts with the OT; on a working day Clock in later fills in the shift

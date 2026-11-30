@@ -298,8 +298,9 @@
     box.hidden = !canOt();
     if (box.hidden) return;
     const uk = (v) => B.clockIn(new Date(v), set.timezone), ph = (v) => B.clockIn(new Date(v), LOCAL_TZ);
-    const tp = todayPlan(data.staff), dayKind = row?.day_kind || tp?.kind || "shift", rest = B.isOffDay(dayKind);
-    const kindOf = (o) => (rest ? (dayKind === "rest" ? "Rest-day" : "Leave-day") : row?.time_in && new Date(o.started_at) >= new Date(row.time_in) ? "Post-shift" : "Pre-shift");
+    const tp = todayPlan(data.staff), dayKind = row?.day_kind || tp?.kind || "shift";
+    const hol = dayKind === "holiday" && !row?.time_in, rest = B.isOffDay(dayKind) || hol;   // a holiday works like a rest day: every OT minute counts
+    const kindOf = (o) => (rest ? (hol ? "Holiday" : dayKind === "rest" ? "Rest-day" : "Leave-day") : row?.time_in && new Date(o.started_at) >= new Date(row.time_in) ? "Post-shift" : "Pre-shift");
     const sessions = row ? otOf(row.work_date) : [];
     const list = sessions.filter((o) => o.ended_at).map((o) => `<div class="ot-s"><span>${kindOf(o)}</span>
       <span class="mono">${uk(o.started_at)}–${uk(o.ended_at)} UK</span><span class="mono muted">${ph(o.started_at)}–${ph(o.ended_at)} ${B.esc(cfg.LOCAL_LABEL || "")}</span>
@@ -317,8 +318,9 @@
       const pre = !rest && !off && !row?.time_in, post = !!row?.time_out, restOk = rest && !onShift, can = pre || post || restOk;
       const hint = off ? "You're off today (leave or a holiday). If you're called in, ask an admin to add the OT."
         : onShift ? (rest ? "You're clocked in. Rest-day OT opens again after you clock out." : "You're on your shift. Post-shift OT opens after you clock out.")
+        : hol ? "Holiday: every minute counts as OT. Start and end OT for each call."
         : rest ? "Rest day: every minute counts as OT. Start and end OT for each call." : "";
-      const btns = rest ? `<button class="btn ${restOk ? "primary" : ""}" data-a="ot_start" ${restOk ? "" : "disabled"} style="grid-column:1/-1">Start rest-day OT</button>`
+      const btns = rest ? `<button class="btn ${restOk ? "primary" : ""}" data-a="ot_start" ${restOk ? "" : "disabled"} style="grid-column:1/-1">Start ${hol ? "holiday" : "rest-day"} OT</button>`
         : `<button class="btn ${pre ? "primary" : ""}" data-a="ot_start" ${pre ? "" : "disabled"}>Start pre-shift OT</button>
         <button class="btn ${post ? "primary" : ""}" data-a="ot_start" ${post ? "" : "disabled"}>Start post-shift OT</button>`;
       body = `<label class="f">Who asked and what for<input type="text" id="otNote" maxlength="300" placeholder="e.g. James: fix checkout email" ${can ? "" : "disabled"}></label>

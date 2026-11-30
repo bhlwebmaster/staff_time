@@ -413,13 +413,13 @@ begin
     end if;
     if v_note is null then return json_build_object('ok', false, 'error', 'Add a short note: who asked and what it''s for.'); end if;
     if a.time_in is null then
-      -- Pre-shift OT on a working day, or rest-day OT (every minute counts). Not on leave or a holiday.
+      -- Pre-shift OT on a working day, or rest-day / holiday OT (every minute counts). Not on leave.
       v_kind := 'shift';
       if to_regprocedure('public.day_schedule(uuid,date)') is not null then
         execute 'select kind, start_time, end_time from public.day_schedule($1, $2)' into v_kind, v_ss, v_se using p_staff, v_day;
       end if;
-      if v_kind not in ('shift', 'rest', 'otbank') then
-        return json_build_object('ok', false, 'error', 'You''re off today (leave or a holiday). Ask an admin to add the OT if you were called in.');
+      if v_kind not in ('shift', 'rest', 'otbank', 'holiday') then
+        return json_build_object('ok', false, 'error', 'You''re on leave today. Ask an admin to add the OT if you were called in.');
       end if;
       if a.id is null then   -- the day starts with the OT; on a working day Clock in later fills in the shift
         insert into attendance (staff_id, work_date, sched_start, sched_end, plan_start, plan_end)
